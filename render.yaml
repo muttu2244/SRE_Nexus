@@ -1,0 +1,17 @@
+# Render blueprint — https://render.com/deploy
+#   1. push this repo to GitHub
+#   2. click "Deploy to Render" (or: New > Blueprint, pick this repo)
+#   3. you get https://<service-name>.onrender.com for free
+services:
+  - type: web
+    name: sre-nexus
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # No LLM_API_KEY on purpose: the demo runs in deterministic mock mode,
+      # which is free and cannot be abused to burn someone's API credits.
+      # Add your own key as a secret to try live-model reasoning.
+      - key: SIM_DELAY
+        value: "0.25"

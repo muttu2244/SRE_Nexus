@@ -1,0 +1,10 @@
+.venv/
+.tooling/
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.npm/
+.tmp_*.log
+.freebuff/
