@@ -39,7 +39,7 @@ export const projects: Project[] = [
     links: [
       { label: "Live demo", href: "https://sre-nexus.onrender.com" },
       { label: "Case study", href: "/projects/sre-nexus" },
-      { label: "Source", href: "https://github.com/muttu2244/SRE_Nexus" },
+      { label: "Source", href: "https://github.com/muttu2244/sre-nexus" },
     ],
   },
   {

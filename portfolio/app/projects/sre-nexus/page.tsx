@@ -74,7 +74,7 @@ export default function CaseStudy() {
           <a className="link-pill primary" href="https://sre-nexus.onrender.com" target="_blank" rel="noreferrer">
             Live demo
           </a>
-          <a className="link-pill" href="https://github.com/muttu2244/SRE_Nexus" target="_blank" rel="noreferrer">
+          <a className="link-pill" href="https://github.com/muttu2244/sre-nexus" target="_blank" rel="noreferrer">
             Source code
           </a>
         </div>
