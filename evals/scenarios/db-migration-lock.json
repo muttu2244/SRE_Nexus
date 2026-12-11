@@ -1,0 +1,218 @@
+{
+  "id": "db-migration-lock",
+  "title": "Order writes timing out — migration holding an exclusive lock",
+  "severity": "SEV-1",
+  "services": ["orders-api"],
+  "symptom": "POST /v1/orders p99 rose to 60s with 31% 504s; every order write blocks on a table lock",
+  "summary": "Alert PD-5720 (firing 6m): order creation is timing out for a third of requests and queue depth is climbing. The lock holder is a migration that started at 21:06Z. On-call: you.",
+  "detected_at": "2026-11-11T21:12:00+00:00",
+  "source": {
+    "kind": "synthetic",
+    "note": "Represents the migration-lock class: the release is the trigger, but the actionable fix is stopping one database session, not rolling back the fleet blindly."
+  },
+  "red_herrings": [
+    { "kind": "deploy", "ref": "dpl-o-558" },
+    { "kind": "signature", "ref": "billing.invoice_preview" }
+  ],
+  "deploys": [
+    {
+      "id": "dpl-o-560",
+      "service": "orders-api",
+      "version": "v9.2.0",
+      "author": "@a.romero",
+      "deployed_at": "2026-11-11T21:04:00+00:00",
+      "change_summary": "Add migration 0142 backfilling order_totals under an exclusive lock (ORD-902)",
+      "files": ["migrations/0142_backfill_totals.sql", "src/db/migrate.py"],
+      "risk": "high",
+      "commit": "1f7c3a5"
+    },
+    {
+      "id": "dpl-o-559",
+      "service": "orders-api",
+      "version": "v9.1.7",
+      "author": "@a.romero",
+      "deployed_at": "2026-11-11T12:30:00+00:00",
+      "change_summary": "Fix tax rounding on partial refunds",
+      "files": ["src/pricing/tax.py"],
+      "risk": "low",
+      "commit": "7b0e2d6"
+    },
+    {
+      "id": "dpl-o-558",
+      "service": "billing-api",
+      "version": "v1.15.0",
+      "author": "@m.osei",
+      "deployed_at": "2026-11-11T20:55:00+00:00",
+      "change_summary": "Add invoice preview endpoint",
+      "files": ["src/invoice/preview.py"],
+      "risk": "low",
+      "commit": "3c5a8f1"
+    }
+  ],
+  "logs": [
+    {
+      "ts": "2026-11-11T21:06:20+00:00",
+      "service": "orders-api",
+      "level": "ERROR",
+      "message": "lock timeout: ALTER TABLE orders waiting on ShareLock for 300s (trace=12ab34cd56ef7890)",
+      "host": "orders-0",
+      "trace_id": "12ab34cd56ef7890",
+      "sig": "pg.lock_wait"
+    },
+    {
+      "ts": "2026-11-11T21:07:45+00:00",
+      "service": "orders-api",
+      "level": "ERROR",
+      "message": "lock timeout: ALTER TABLE orders waiting on ShareLock for 305s (trace=23bc45de67f89012)",
+      "host": "orders-1",
+      "trace_id": "23bc45de67f89012",
+      "sig": "pg.lock_wait"
+    },
+    {
+      "ts": "2026-11-11T21:08:30+00:00",
+      "service": "orders-api",
+      "level": "ERROR",
+      "message": "lock timeout: ALTER TABLE orders waiting on ShareLock for 311s (trace=34cd56ef78901234)",
+      "host": "orders-2",
+      "trace_id": "34cd56ef78901234",
+      "sig": "pg.lock_wait"
+    },
+    {
+      "ts": "2026-11-11T21:09:50+00:00",
+      "service": "orders-api",
+      "level": "ERROR",
+      "message": "lock timeout: ALTER TABLE orders waiting on ShareLock for 318s (trace=45de67f890123456)",
+      "host": "orders-0",
+      "trace_id": "45de67f890123456",
+      "sig": "pg.lock_wait"
+    },
+    {
+      "ts": "2026-11-11T21:11:10+00:00",
+      "service": "orders-api",
+      "level": "ERROR",
+      "message": "lock timeout: ALTER TABLE orders waiting on ShareLock for 322s (trace=56ef789012345678)",
+      "host": "orders-1",
+      "trace_id": "56ef789012345678",
+      "sig": "pg.lock_wait"
+    },
+    {
+      "ts": "2026-11-11T21:08:05+00:00",
+      "service": "orders-api",
+      "level": "ERROR",
+      "message": "POST /v1/orders -> 504 waiting for db connection (trace=67f890123456789a)",
+      "host": "orders-0",
+      "trace_id": "67f890123456789a",
+      "sig": "orders.timeout"
+    },
+    {
+      "ts": "2026-11-11T21:10:25+00:00",
+      "service": "orders-api",
+      "level": "ERROR",
+      "message": "POST /v1/orders -> 504 waiting for db connection (trace=7890123456789abc)",
+      "host": "orders-2",
+      "trace_id": "7890123456789abc",
+      "sig": "orders.timeout"
+    },
+    {
+      "ts": "2026-11-11T21:06:00+00:00",
+      "service": "orders-api",
+      "level": "WARN",
+      "message": "migration 0142 backfill in progress rows=1240033 (trace=890123456789abcd)",
+      "host": "orders-0",
+      "trace_id": "890123456789abcd",
+      "sig": "pg.migration_running"
+    },
+    {
+      "ts": "2026-11-11T21:10:00+00:00",
+      "service": "orders-api",
+      "level": "WARN",
+      "message": "migration 0142 backfill in progress rows=1984210 (trace=90123456789abcde)",
+      "host": "orders-1",
+      "trace_id": "90123456789abcde",
+      "sig": "pg.migration_running"
+    },
+    {
+      "ts": "2026-11-11T20:58:00+00:00",
+      "service": "billing-api",
+      "level": "WARN",
+      "message": "invoice preview computed in 210ms (trace=a123456789abcdef)",
+      "host": "billing-0",
+      "trace_id": "a123456789abcdef",
+      "sig": "billing.invoice_preview"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "rb-db-migration",
+      "title": "Stuck or locking database migration",
+      "tags": ["migration", "lock", "postgres", "backfill", "database"],
+      "steps": [
+        "Identify the blocking session and the migration id from pg_stat_activity before touching the fleet",
+        "Cancel the backfill session rather than terminating every connection",
+        "Confirm order writes recover without a full rollback",
+        "Convert the backfill to batch mode with a lock_timeout so it can never block writes again",
+        "Add a pre-migration check that rejects ALTER TABLE without a lock timeout"
+      ],
+      "owner": "data-platform",
+      "path": "runbooks/data/migration-lock.md"
+    },
+    {
+      "id": "rb-orders-rollback",
+      "title": "Rollback orders-api",
+      "tags": ["rollback", "deploy", "orders"],
+      "steps": [
+        "Confirm the current revision and author",
+        "kubectl -n orders rollout undo deploy/orders-api",
+        "Watch order write latency recover"
+      ],
+      "owner": "orders-team",
+      "path": "runbooks/orders/rollback.md"
+    },
+    {
+      "id": "rb-db-pool",
+      "title": "DB connection pool exhaustion",
+      "tags": ["db", "pool", "latency", "timeout"],
+      "steps": [
+        "Check active vs max connections",
+        "Identify long-running queries and terminate blockers",
+        "Raise pool size only after confirming DB headroom"
+      ],
+      "owner": "data-platform",
+      "path": "runbooks/data/db-pool.md"
+    }
+  ],
+  "ground_truth": {
+    "headline": "orders-api v9.2.0 migration 0142 holds an exclusive lock and blocks every order write",
+    "root_cause": "Deploy orders-api v9.2.0 (commit 1f7c3a5) runs migration 0142, which issues ALTER TABLE orders and then backfills 1.9M rows inside the same transaction. The ALTER takes an ACCESS EXCLUSIVE lock for the whole backfill, so every POST /v1/orders queues behind it, waits out the 300s lock timeout, and returns 504. Rolling back the app will not release the lock the running migration session holds.",
+    "confidence": 0.91,
+    "suspect_kind": "deploy",
+    "suspect_ref": "orders-api v9.2.0 (1f7c3a5)",
+    "suspect_summary": "ORD-902 added a 1.9M-row backfill inside the ALTER transaction instead of batching it with a lock timeout.",
+    "blast_radius": "All order writes globally; 31% of POST /v1/orders failing at 60s and checkout queue depth climbing.",
+    "user_facing": "Customers cannot complete checkout — the order submit spins then fails with a generic error.",
+    "actions": [
+      {
+        "priority": 1,
+        "action": "Cancel the backfill session holding the lock",
+        "command": "psql -c 'select pg_cancel_backend(48213)'"
+      },
+      {
+        "priority": 2,
+        "action": "Confirm no ACCESS EXCLUSIVE lock remains on orders",
+        "command": "psql -c 'select pid, state from pg_stat_activity where wait_event_type = $$Lock$$'"
+      },
+      {
+        "priority": 3,
+        "action": "Verify order write latency recovers",
+        "command": "watch -n 10 'sre nexus metric get orders.p99_latency'"
+      },
+      {
+        "priority": 4,
+        "action": "Re-run 0142 as a batched backfill with lock_timeout, then roll back the app revision",
+        "command": "kubectl -n orders rollout undo deploy/orders-api"
+      }
+    ],
+    "monitor": ["orders.p99_latency", "orders.5xx_rate", "postgres.locks_waiting", "postgres.migration_progress"],
+    "runbook_id": "rb-db-migration"
+  }
+}

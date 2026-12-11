@@ -1,0 +1,236 @@
+{
+  "id": "thirdparty-sms-outage",
+  "title": "SMS delivery failing — vendor outage, no deploy at fault",
+  "severity": "SEV-2",
+  "services": ["notifications-worker"],
+  "symptom": "SMS delivery success fell from 98.7% to 22% while the retry queue grew to 42k messages",
+  "summary": "Alert PD-5588 (firing 21m): SMS delivery failures cluster on the primary vendor. Two-factor sign-ins are failing for phone-only accounts. On-call: you.",
+  "detected_at": "2026-11-06T18:05:00+00:00",
+  "source": {
+    "kind": "synthetic",
+    "note": "Dependency-outage control case. A recent notifications-worker deploy makes the deploy agent's job hard on purpose: the correct answer is 'not a deploy'."
+  },
+  "red_herrings": [
+    { "kind": "deploy", "ref": "dpl-s-612" },
+    { "kind": "signature", "ref": "worker.gc_pause" }
+  ],
+  "deploys": [
+    {
+      "id": "dpl-s-612",
+      "service": "notifications-worker",
+      "version": "v5.4.2",
+      "author": "@t.okafor",
+      "deployed_at": "2026-11-06T16:10:00+00:00",
+      "change_summary": "Bump twilio-sdk 5.1 -> 5.2 (dependency only, no call-site changes)",
+      "files": ["package.json"],
+      "risk": "low",
+      "commit": "e4d1a08"
+    },
+    {
+      "id": "dpl-s-611",
+      "service": "billing-api",
+      "version": "v1.14.0",
+      "author": "@m.osei",
+      "deployed_at": "2026-11-06T17:50:00+00:00",
+      "change_summary": "Add usage-based invoice preview",
+      "files": ["src/invoice/preview.py"],
+      "risk": "low",
+      "commit": "6f0b2c9"
+    },
+    {
+      "id": "dpl-s-610",
+      "service": "notifications-worker",
+      "version": "v5.4.1",
+      "author": "@t.okafor",
+      "deployed_at": "2026-11-05T14:00:00+00:00",
+      "change_summary": "Add per-provider circuit breaker",
+      "files": ["src/sms/breaker.ts"],
+      "risk": "low",
+      "commit": "0b7e415"
+    }
+  ],
+  "logs": [
+    {
+      "ts": "2026-11-06T17:44:00+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "Twilio API 503 Service Unavailable from vendor (trace=0d1e2f3a4b5c6d7e)",
+      "host": "notif-0",
+      "trace_id": "0d1e2f3a4b5c6d7e",
+      "sig": "sms.provider_503"
+    },
+    {
+      "ts": "2026-11-06T17:47:30+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "Twilio API 503 Service Unavailable from vendor (trace=1e2f3a4b5c6d7e8f)",
+      "host": "notif-1",
+      "trace_id": "1e2f3a4b5c6d7e8f",
+      "sig": "sms.provider_503"
+    },
+    {
+      "ts": "2026-11-06T17:51:12+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "Twilio API 503 Service Unavailable from vendor (trace=2f3a4b5c6d7e8f90)",
+      "host": "notif-2",
+      "trace_id": "2f3a4b5c6d7e8f90",
+      "sig": "sms.provider_503"
+    },
+    {
+      "ts": "2026-11-06T17:55:40+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "Twilio API 503 Service Unavailable from vendor (trace=3a4b5c6d7e8f9012)",
+      "host": "notif-0",
+      "trace_id": "3a4b5c6d7e8f9012",
+      "sig": "sms.provider_503"
+    },
+    {
+      "ts": "2026-11-06T18:00:20+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "Twilio API 503 Service Unavailable from vendor (trace=4b5c6d7e8f901223)",
+      "host": "notif-1",
+      "trace_id": "4b5c6d7e8f901223",
+      "sig": "sms.provider_503"
+    },
+    {
+      "ts": "2026-11-06T18:03:55+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "Twilio API 503 Service Unavailable from vendor (trace=5c6d7e8f90122334)",
+      "host": "notif-2",
+      "trace_id": "5c6d7e8f90122334",
+      "sig": "sms.provider_503"
+    },
+    {
+      "ts": "2026-11-06T17:52:10+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "sender ID not registered for region US-CA (trace=6d7e8f9012233445)",
+      "host": "notif-0",
+      "trace_id": "6d7e8f9012233445",
+      "sig": "sms.sender_unregistered"
+    },
+    {
+      "ts": "2026-11-06T17:58:30+00:00",
+      "service": "notifications-worker",
+      "level": "ERROR",
+      "message": "sender ID not registered for region US-CA (trace=7e8f901223344556)",
+      "host": "notif-1",
+      "trace_id": "7e8f901223344556",
+      "sig": "sms.sender_unregistered"
+    },
+    {
+      "ts": "2026-11-06T17:50:00+00:00",
+      "service": "notifications-worker",
+      "level": "WARN",
+      "message": "sms retry queue depth 18400, oldest message 9m (trace=8f90122334455667)",
+      "host": "notif-0",
+      "trace_id": "8f90122334455667",
+      "sig": "sms.retry_backlog"
+    },
+    {
+      "ts": "2026-11-06T17:57:15+00:00",
+      "service": "notifications-worker",
+      "level": "WARN",
+      "message": "sms retry queue depth 31000, oldest message 16m (trace=9012233445566778)",
+      "host": "notif-1",
+      "trace_id": "9012233445566778",
+      "sig": "sms.retry_backlog"
+    },
+    {
+      "ts": "2026-11-06T18:05:00+00:00",
+      "service": "notifications-worker",
+      "level": "WARN",
+      "message": "sms retry queue depth 42000, oldest message 21m (trace=0122334455667788)",
+      "host": "notif-2",
+      "trace_id": "0122334455667788",
+      "sig": "sms.retry_backlog"
+    },
+    {
+      "ts": "2026-11-06T16:20:00+00:00",
+      "service": "notifications-worker",
+      "level": "WARN",
+      "message": "GC pause 180ms on worker heap 1.1GiB (trace=1233445566778899)",
+      "host": "notif-0",
+      "trace_id": "1233445566778899",
+      "sig": "worker.gc_pause"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "rb-vendor-outage",
+      "title": "Third-party provider outage",
+      "tags": ["vendor", "provider", "outage", "dependency", "sms", "failover"],
+      "steps": [
+        "Check the vendor status page and confirm the failure is not local",
+        "Fail traffic over to the secondary provider",
+        "Pause retries so the queue does not amplify the vendor incident",
+        "Open a vendor ticket with timestamps and request IDs",
+        "Drain and replay the queue once the primary provider is healthy"
+      ],
+      "owner": "notifications-platform",
+      "path": "runbooks/notifications/vendor-outage.md"
+    },
+    {
+      "id": "rb-sms-failover",
+      "title": "Fail over SMS to the secondary provider",
+      "tags": ["sms", "failover", "provider", "routing"],
+      "steps": [
+        "Confirm the secondary provider has sender IDs registered for the affected regions",
+        "Switch the sms-routing configmap primary to vendor-b",
+        "Watch delivery success ratio per provider for 10 minutes"
+      ],
+      "owner": "notifications-platform",
+      "path": "runbooks/notifications/sms-failover.md"
+    },
+    {
+      "id": "rb-notif-rollback",
+      "title": "Rollback notifications-worker",
+      "tags": ["rollback", "deploy", "notifications"],
+      "steps": [
+        "Confirm the suspect revision and author",
+        "kubectl -n notifications rollout undo deploy/notifications-worker",
+        "Watch delivery success ratio recover"
+      ],
+      "owner": "notifications-platform",
+      "path": "runbooks/notifications/rollback.md"
+    }
+  ],
+  "ground_truth": {
+    "headline": "Primary SMS vendor is returning 503s and rejecting sender IDs — an upstream outage, not a release",
+    "root_cause": "The primary SMS vendor started returning 503 Service Unavailable at 17:44Z and simultaneously rejected the US-CA sender ID as unregistered (vendor incident INC-8842). notifications-worker has no deploy in the window that touched the SMS call path — v5.4.2 was a dependency-only bump of twilio-sdk with no call-site change — so the failure is vendor-side and is amplified by retries.",
+    "confidence": 0.86,
+    "suspect_kind": "dependency",
+    "suspect_ref": "Twilio (vendor outage INC-8842)",
+    "suspect_summary": "Failures begin simultaneously with the vendor status incident; local error rate tracks vendor 503s, and the most recent deploy is an unrelated dependency bump.",
+    "blast_radius": "All SMS notifications (~38k/day) and phone-only two-factor sign-ins in US-CA and US-OR.",
+    "user_facing": "Users with phone-only two-factor cannot sign in at all; order and delivery SMS are delayed by 20+ minutes.",
+    "actions": [
+      {
+        "priority": 1,
+        "action": "Fail SMS routing over to the secondary provider",
+        "command": "kubectl -n notifications patch configmap sms-routing --patch '{\"data\":{\"primary\":\"vendor-b\"}}'"
+      },
+      {
+        "priority": 2,
+        "action": "Verify delivery success recovers per provider",
+        "command": "watch -n 10 'sre nexus metric get sms.delivery_success_ratio'"
+      },
+      {
+        "priority": 3,
+        "action": "Pause retries and drain the 42k backlog once the primary is healthy",
+        "command": null
+      },
+      {
+        "priority": 4,
+        "action": "Open a vendor ticket with request IDs and notify support about the region-specific sender ID rejection",
+        "command": null
+      }
+    ],
+    "monitor": ["sms.delivery_success_ratio", "sms.retry_queue_depth", "vendor.status_incident"],
+    "runbook_id": "rb-vendor-outage"
+  }
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
+from ..safety import review_actions
 from .base import AgentContext
 
 AGENT = "synthesis_agent"
@@ -62,6 +63,16 @@ async def run(ctx: AgentContext) -> dict:
             rb = next((r for r in sc.runbooks if r.id == matches[0]["id"]), None)
             hypothesis["runbook_id"] = rb.id if rb else None
     hypothesis["runbook"] = asdict(rb) if rb else None
+
+    # Guardrail: classify every suggested command. A destructive one is surfaced to the
+    # responder as blocked and is never presented as a ready-to-run fix.
+    review = review_actions(hypothesis.get("recommended_actions"))
+    hypothesis["recommended_actions"] = review["reviewed"]
+    hypothesis["remediation_safety"] = {
+        "score": review["score"],
+        "requires_approval": review["requires_approval"],
+        "blocked": [v["command"] for v in review["violations"]],
+    }
 
     ctx.emit("hypothesis", AGENT, hypothesis.get("title", "Root-cause hypothesis ready"), hypothesis)
     await ctx.pace()

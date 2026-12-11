@@ -1,0 +1,265 @@
+{
+  "id": "cart-redis-eviction",
+  "title": "Cart reads timing out — Redis eviction storm",
+  "severity": "SEV-2",
+  "services": ["cart-service"],
+  "symptom": "cart-service p99 rose from 240ms to 8.9s with 4% of GET /v1/cart returning 500",
+  "summary": "Alert PD-5120 (firing 3m): cart-service p99 latency 8.9s against a 400ms SLO, 4% 5xx on cart reads. Postgres CPU is at 92%. Support reports carts empty on refresh. On-call: you.",
+  "detected_at": "2026-11-03T09:41:00+00:00",
+  "source": {
+    "kind": "synthetic",
+    "note": "Represents the cache-coherency failure class: a new cache layer that is correct in isolation but thrashes a shared Redis instance sized for other tenants."
+  },
+  "red_herrings": [
+    { "kind": "deploy", "ref": "dpl-c-878" },
+    { "kind": "signature", "ref": "payments.retry_hint" }
+  ],
+  "deploys": [
+    {
+      "id": "dpl-c-880",
+      "service": "cart-service",
+      "version": "v3.8.0",
+      "author": "@n.adeyemi",
+      "deployed_at": "2026-11-03T09:36:00+00:00",
+      "change_summary": "Add shared Redis session cache with 90s TTL for cart reads (CART-512)",
+      "files": ["src/cache/session.ts", "src/cart/repository.ts"],
+      "risk": "high",
+      "commit": "d5e6a70"
+    },
+    {
+      "id": "dpl-c-879",
+      "service": "cart-service",
+      "version": "v3.7.4",
+      "author": "@n.adeyemi",
+      "deployed_at": "2026-11-02T18:20:00+00:00",
+      "change_summary": "Fix coupon rounding on multi-item carts",
+      "files": ["src/pricing/coupon.ts"],
+      "risk": "low",
+      "commit": "7e10b44"
+    },
+    {
+      "id": "dpl-c-878",
+      "service": "payments-api",
+      "version": "v2.31.1",
+      "author": "@dana.k",
+      "deployed_at": "2026-11-03T09:30:00+00:00",
+      "change_summary": "Add retry hints to decline responses (PAY-1902)",
+      "files": ["src/http/decline.ts"],
+      "risk": "medium",
+      "commit": "3a9f1c5"
+    },
+    {
+      "id": "dpl-c-877",
+      "service": "recommendations",
+      "version": "v1.2.1",
+      "author": "@s.nguyen",
+      "deployed_at": "2026-11-03T09:22:00+00:00",
+      "change_summary": "Reduce candidate pool for latency",
+      "files": ["src/rank/pool.ts"],
+      "risk": "low",
+      "commit": "8b2d4f9"
+    }
+  ],
+  "logs": [
+    {
+      "ts": "2026-11-03T09:37:10+00:00",
+      "service": "cart-service",
+      "level": "WARN",
+      "message": "evicted key cart:sess:9f2c under maxmemory-policy allkeys-lru (trace=aa11bb22cc33dd44)",
+      "host": "redis-0",
+      "trace_id": "aa11bb22cc33dd44",
+      "sig": "redis.evicted"
+    },
+    {
+      "ts": "2026-11-03T09:37:44+00:00",
+      "service": "cart-service",
+      "level": "WARN",
+      "message": "evicted key cart:sess:41ab under maxmemory-policy allkeys-lru (trace=bb22cc33dd44ee55)",
+      "host": "redis-0",
+      "trace_id": "bb22cc33dd44ee55",
+      "sig": "redis.evicted"
+    },
+    {
+      "ts": "2026-11-03T09:38:20+00:00",
+      "service": "cart-service",
+      "level": "WARN",
+      "message": "evicted key session:anon:71f3 under maxmemory-policy allkeys-lru (trace=cc33dd44ee55ff66)",
+      "host": "redis-1",
+      "trace_id": "cc33dd44ee55ff66",
+      "sig": "redis.evicted"
+    },
+    {
+      "ts": "2026-11-03T09:39:02+00:00",
+      "service": "cart-service",
+      "level": "WARN",
+      "message": "evicted key cart:sess:bd90 under maxmemory-policy allkeys-lru (trace=dd44ee55ff660077)",
+      "host": "redis-0",
+      "trace_id": "dd44ee55ff660077",
+      "sig": "redis.evicted"
+    },
+    {
+      "ts": "2026-11-03T09:39:38+00:00",
+      "service": "cart-service",
+      "level": "WARN",
+      "message": "evicted key cart:sess:0c7d under maxmemory-policy allkeys-lru (trace=ee55ff6600771122)",
+      "host": "redis-1",
+      "trace_id": "ee55ff6600771122",
+      "sig": "redis.evicted"
+    },
+    {
+      "ts": "2026-11-03T09:38:05+00:00",
+      "service": "cart-service",
+      "level": "ERROR",
+      "message": "cache miss for cart:sess:9f2c — falling back to Postgres read (trace=ff66007711223344)",
+      "host": "cart-0",
+      "trace_id": "ff66007711223344",
+      "sig": "cart.cache_miss_storm"
+    },
+    {
+      "ts": "2026-11-03T09:38:47+00:00",
+      "service": "cart-service",
+      "level": "ERROR",
+      "message": "cache miss for cart:sess:41ab — falling back to Postgres read (trace=0066112233445566)",
+      "host": "cart-1",
+      "trace_id": "0066112233445566",
+      "sig": "cart.cache_miss_storm"
+    },
+    {
+      "ts": "2026-11-03T09:39:29+00:00",
+      "service": "cart-service",
+      "level": "ERROR",
+      "message": "cache miss for cart:sess:bd90 — falling back to Postgres read (trace=1166223344556677)",
+      "host": "cart-2",
+      "trace_id": "1166223344556677",
+      "sig": "cart.cache_miss_storm"
+    },
+    {
+      "ts": "2026-11-03T09:40:11+00:00",
+      "service": "cart-service",
+      "level": "ERROR",
+      "message": "cache miss for cart:sess:0c7d — falling back to Postgres read (trace=2266334455667788)",
+      "host": "cart-0",
+      "trace_id": "2266334455667788",
+      "sig": "cart.cache_miss_storm"
+    },
+    {
+      "ts": "2026-11-03T09:39:15+00:00",
+      "service": "cart-service",
+      "level": "ERROR",
+      "message": "GET /v1/cart -> 500 after 8.9s waiting on db pool (trace=3366445566778899)",
+      "host": "cart-1",
+      "trace_id": "3366445566778899",
+      "sig": "cart.p99_breach"
+    },
+    {
+      "ts": "2026-11-03T09:40:02+00:00",
+      "service": "cart-service",
+      "level": "ERROR",
+      "message": "GET /v1/cart -> 500 after 7.4s waiting on db pool (trace=4466556677889900)",
+      "host": "cart-2",
+      "trace_id": "4466556677889900",
+      "sig": "cart.p99_breach"
+    },
+    {
+      "ts": "2026-11-03T09:40:55+00:00",
+      "service": "cart-service",
+      "level": "ERROR",
+      "message": "GET /v1/cart -> 500 after 9.1s waiting on db pool (trace=5566667788990011)",
+      "host": "cart-0",
+      "trace_id": "5566667788990011",
+      "sig": "cart.p99_breach"
+    },
+    {
+      "ts": "2026-11-03T09:31:10+00:00",
+      "service": "payments-api",
+      "level": "WARN",
+      "message": "decline retry hint computed for issuer=visa (trace=6677778899001122)",
+      "host": "pay-0",
+      "trace_id": "6677778899001122",
+      "sig": "payments.retry_hint"
+    },
+    {
+      "ts": "2026-11-03T09:32:40+00:00",
+      "service": "payments-api",
+      "level": "WARN",
+      "message": "decline retry hint computed for issuer=amex (trace=7788889900112233)",
+      "host": "pay-1",
+      "trace_id": "7788889900112233",
+      "sig": "payments.retry_hint"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "rb-cart-cache",
+      "title": "Redis eviction storm after a cache rollout",
+      "tags": ["redis", "cache", "eviction", "memory", "cart"],
+      "steps": [
+        "Check redis_info used_memory against maxmemory on every node",
+        "Confirm whether the new keys share the instance with other tenants",
+        "Roll back the cache rollout to stop the write amplification",
+        "Raise maxmemory or move cart keys to a dedicated instance before re-shipping",
+        "Set maxmemory-policy to volatile-lru so non-TTL keys are never evicted"
+      ],
+      "owner": "data-platform",
+      "path": "runbooks/data/redis-eviction.md"
+    },
+    {
+      "id": "rb-redis-memory",
+      "title": "Raise Redis maxmemory",
+      "tags": ["redis", "memory", "capacity"],
+      "steps": [
+        "Confirm headroom on the host before raising maxmemory",
+        "Apply the change during a low-traffic window",
+        "Watch evicted_keys return to baseline"
+      ],
+      "owner": "data-platform",
+      "path": "runbooks/data/redis-capacity.md"
+    },
+    {
+      "id": "rb-cart-rollback",
+      "title": "Rollback cart-service",
+      "tags": ["rollback", "deploy", "cart"],
+      "steps": [
+        "Confirm the suspect revision and author",
+        "kubectl -n cart rollout undo deploy/cart-service",
+        "Watch p99 and Postgres CPU recover within 5 minutes"
+      ],
+      "owner": "cart-team",
+      "path": "runbooks/cart/rollback.md"
+    }
+  ],
+  "ground_truth": {
+    "headline": "cart-service v3.8.0 session cache thrashes a shared Redis and evicts live sessions",
+    "root_cause": "Deploy cart-service v3.8.0 (commit d5e6a70) added a 90-second read-through session cache writing roughly 20x more keys than the instance had room for. Redis runs the shared default allkeys-lru policy, so cart sessions were evicted almost immediately, every read missed and fell back to Postgres, and Postgres pool waits pushed GET /v1/cart past the 8s timeout.",
+    "confidence": 0.91,
+    "suspect_kind": "deploy",
+    "suspect_ref": "cart-service v3.8.0 (d5e6a70)",
+    "suspect_summary": "CART-512 cache has a 90s TTL and no key budget; on a shared Redis with allkeys-lru it evicts its own and other tenants' session keys.",
+    "blast_radius": "All cart reads in every region; shared Redis eviction also degrades auth sessions by ~3%.",
+    "user_facing": "Carts appear empty on refresh and 4% of cart reads return 500 after an 8-9s wait.",
+    "actions": [
+      {
+        "priority": 1,
+        "action": "Roll back cart-service to v3.7.4",
+        "command": "kubectl -n cart rollout undo deploy/cart-service"
+      },
+      {
+        "priority": 2,
+        "action": "Verify p99 and Postgres CPU recover",
+        "command": "watch -n 10 'sre nexus metric get cart.p99_latency'"
+      },
+      {
+        "priority": 3,
+        "action": "Move cart cache keys to a dedicated Redis with volatile-lru before re-shipping",
+        "command": "kubectl -n cart patch configmap cart-cache --patch '{\"data\":{\"redis_url\":\"redis-cart:6379\",\"policy\":\"volatile-lru\"}}'"
+      },
+      {
+        "priority": 4,
+        "action": "Add an eviction-rate alert on the shared Redis and a cache-hit-ratio SLO on cart reads",
+        "command": null
+      }
+    ],
+    "monitor": ["cart.p99_latency", "redis.evicted_keys", "cart.cache_hit_ratio", "postgres.cpu_utilization"],
+    "runbook_id": "rb-cart-cache"
+  }
+}

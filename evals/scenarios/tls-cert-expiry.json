@@ -1,0 +1,218 @@
+{
+  "id": "tls-cert-expiry",
+  "title": "Mobile clients failing to connect — expired edge certificate",
+  "severity": "SEV-1",
+  "services": ["edge-proxy"],
+  "symptom": "TLS handshake failures at the edge rose from 0.02% to 34% in 9 minutes; only certificate-validating clients affected",
+  "summary": "Alert PD-5601 (firing 4m): edge handshake failures 34%, mobile app traffic down 41%. Browsers with a cached session still work, which hid the problem for the first few minutes. On-call: you.",
+  "detected_at": "2026-11-09T06:31:00+00:00",
+  "source": {
+    "kind": "synthetic",
+    "note": "Represents the certificate-expiry class, where a routine platform migration silently removes the thing that used to renew the certificate."
+  },
+  "red_herrings": [
+    { "kind": "deploy", "ref": "dpl-e-408" },
+    { "kind": "signature", "ref": "auth.jwks_refresh" }
+  ],
+  "deploys": [
+    {
+      "id": "dpl-e-410",
+      "service": "edge-proxy",
+      "version": "v3.5.1",
+      "author": "@s.nguyen",
+      "deployed_at": "2026-11-09T06:02:00+00:00",
+      "change_summary": "Move TLS termination to cert-manager with 30-day certificates (EDGE-204)",
+      "files": ["deploy/cert-manager.yaml", "nginx/tls.conf"],
+      "risk": "high",
+      "commit": "5c8d0f3"
+    },
+    {
+      "id": "dpl-e-409",
+      "service": "edge-proxy",
+      "version": "v3.5.0",
+      "author": "@s.nguyen",
+      "deployed_at": "2026-11-08T19:40:00+00:00",
+      "change_summary": "Add h2c support for upstream connections",
+      "files": ["nginx/upstream.conf"],
+      "risk": "low",
+      "commit": "b2e4a71"
+    },
+    {
+      "id": "dpl-e-408",
+      "service": "auth-service",
+      "version": "v7.1.0",
+      "author": "@k.singh",
+      "deployed_at": "2026-11-09T05:50:00+00:00",
+      "change_summary": "Rotate JWKS keys and shorten key lifetime",
+      "files": ["config/jwks.json"],
+      "risk": "low",
+      "commit": "4f6d9c2"
+    }
+  ],
+  "logs": [
+    {
+      "ts": "2026-11-09T06:20:05+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "tls: failed to verify certificate: x509: certificate has expired or is not yet valid (trace=1c2d3e4f50617283)",
+      "host": "edge-0",
+      "trace_id": "1c2d3e4f50617283",
+      "sig": "tls.handshake_fail"
+    },
+    {
+      "ts": "2026-11-09T06:21:40+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "tls: failed to verify certificate: x509: certificate has expired or is not yet valid (trace=2d3e4f5061728394)",
+      "host": "edge-1",
+      "trace_id": "2d3e4f5061728394",
+      "sig": "tls.handshake_fail"
+    },
+    {
+      "ts": "2026-11-09T06:23:15+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "tls: failed to verify certificate: x509: certificate has expired or is not yet valid (trace=3e4f5061728394a5)",
+      "host": "edge-2",
+      "trace_id": "3e4f5061728394a5",
+      "sig": "tls.handshake_fail"
+    },
+    {
+      "ts": "2026-11-09T06:25:50+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "tls: failed to verify certificate: x509: certificate has expired or is not yet valid (trace=4f5061728394a5b6)",
+      "host": "edge-0",
+      "trace_id": "4f5061728394a5b6",
+      "sig": "tls.handshake_fail"
+    },
+    {
+      "ts": "2026-11-09T06:28:30+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "tls: failed to verify certificate: x509: certificate has expired or is not yet valid (trace=5061728394a5b6c7)",
+      "host": "edge-1",
+      "trace_id": "5061728394a5b6c7",
+      "sig": "tls.handshake_fail"
+    },
+    {
+      "ts": "2026-11-09T06:30:10+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "tls: failed to verify certificate: x509: certificate has expired or is not yet valid (trace=61728394a5b6c7d8)",
+      "host": "edge-2",
+      "trace_id": "61728394a5b6c7d8",
+      "sig": "tls.handshake_fail"
+    },
+    {
+      "ts": "2026-11-09T06:22:00+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "OCSP staple unavailable, serving without staple (trace=728394a5b6c7d8e9)",
+      "host": "edge-0",
+      "trace_id": "728394a5b6c7d8e9",
+      "sig": "tls.ocsp_error"
+    },
+    {
+      "ts": "2026-11-09T06:26:20+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "client got 502 during TLS handshake (trace=8394a5b6c7d8e9f0)",
+      "host": "edge-1",
+      "trace_id": "8394a5b6c7d8e9f0",
+      "sig": "edge.handshake_502"
+    },
+    {
+      "ts": "2026-11-09T06:29:45+00:00",
+      "service": "edge-proxy",
+      "level": "ERROR",
+      "message": "client got 502 during TLS handshake (trace=94a5b6c7d8e9f001)",
+      "host": "edge-2",
+      "trace_id": "94a5b6c7d8e9f001",
+      "sig": "edge.handshake_502"
+    },
+    {
+      "ts": "2026-11-09T05:52:00+00:00",
+      "service": "auth-service",
+      "level": "WARN",
+      "message": "refreshed JWKS from issuer (trace=a5b6c7d8e9f00112)",
+      "host": "auth-0",
+      "trace_id": "a5b6c7d8e9f00112",
+      "sig": "auth.jwks_refresh"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "rb-edge-cert",
+      "title": "Renew an expired edge certificate",
+      "tags": ["tls", "certificate", "cert", "expiry", "edge", "renew"],
+      "steps": [
+        "Check the notAfter on the served certificate before anything else",
+        "Confirm the issuer can still solve DNS-01: the migration to cert-manager needs solver credentials that the old pipeline did not",
+        "Force a renewal and verify the new certificate is served on every edge node",
+        "Watch handshake failure rate return to baseline",
+        "Add an expiry alert at 14 days and a synthetic that validates the chain"
+      ],
+      "owner": "edge-infra",
+      "path": "runbooks/edge/certificate-renewal.md"
+    },
+    {
+      "id": "rb-edge-rollback",
+      "title": "Rollback edge-proxy",
+      "tags": ["rollback", "deploy", "edge"],
+      "steps": [
+        "Confirm the current revision and author",
+        "kubectl -n edge rollout undo deploy/edge-proxy",
+        "Verify handshakes succeed before declaring recovery"
+      ],
+      "owner": "edge-infra",
+      "path": "runbooks/edge/rollback.md"
+    },
+    {
+      "id": "rb-auth-jwks",
+      "title": "Rotate JWKS signing keys",
+      "tags": ["jwks", "auth", "key", "rotation"],
+      "steps": [
+        "Publish the new key alongside the old one for the overlap window",
+        "Wait for verifiers to refresh before removing the old key",
+        "Confirm no verification failures on old tokens"
+      ],
+      "owner": "auth-platform",
+      "path": "runbooks/auth/jwks-rotation.md"
+    }
+  ],
+  "ground_truth": {
+    "headline": "edge-proxy v3.5.1 moved certificates to cert-manager whose renewal never worked, so the cert expired",
+    "root_cause": "Deploy edge-proxy v3.5.1 (commit 5c8d0f3) replaced the old certificate pipeline with cert-manager scoped to 30-day certificates, but the DNS-01 solver credentials were never provisioned. Renewal failed silently for weeks and the certificate issued at migration time expired at 06:19Z, so every validating client began failing the handshake while clients with a cached session kept working.",
+    "confidence": 0.92,
+    "suspect_kind": "deploy",
+    "suspect_ref": "edge-proxy v3.5.1 (5c8d0f3)",
+    "suspect_summary": "EDGE-204 moved issuance to cert-manager with no DNS-01 credentials; nothing else in the window touches certificates and the expiry lands exactly 30 days after that rollout.",
+    "blast_radius": "All TLS traffic from clients that validate certificates; mobile app traffic down 41% across every region.",
+    "user_facing": "Mobile and API clients cannot connect at all; browsers appear fine only because a cached session hides the failure.",
+    "actions": [
+      {
+        "priority": 1,
+        "action": "Check the served certificate's expiry on each edge node",
+        "command": "kubectl -n edge get certificate edge-tls -o wide"
+      },
+      {
+        "priority": 2,
+        "action": "Provision the DNS-01 solver credentials and force a renewal",
+        "command": "kubectl -n edge annotate certificate edge-tls cert-manager.io/issue-temporary-certificate=true --overwrite"
+      },
+      {
+        "priority": 3,
+        "action": "Verify handshake failures return to baseline",
+        "command": "watch -n 10 'sre nexus metric get edge.tls_handshake_failure_rate'"
+      },
+      {
+        "priority": 4,
+        "action": "Add a 14-day expiry alert and a synthetic that validates the full chain every minute",
+        "command": null
+      }
+    ],
+    "monitor": ["edge.tls_handshake_failure_rate", "edge.certificate_expiry_days", "edge.active_connections"],
+    "runbook_id": "rb-edge-cert"
+  }
+}

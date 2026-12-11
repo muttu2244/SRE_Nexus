@@ -1,0 +1,34 @@
+name: evals
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Scenario files are valid fixtures
+        working-directory: backend
+        run: python -m evals.validate
+
+      - name: Tests
+        working-directory: backend
+        run: python -m pytest tests -q
+
+      # Mock mode only: no API key is configured in CI, so this asserts that every
+      # scenario is reachable and the rubric is self-consistent (the oracle baseline).
+      # Model accuracy is measured locally with a key and submitted to evals/leaderboard.md.
+      - name: Oracle baseline
+        working-directory: backend
+        run: python -m evals.run --no-write

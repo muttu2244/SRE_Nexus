@@ -8,3 +8,6 @@ __pycache__/
 .npm/
 .tmp_*.log
 .freebuff/
+.git
+.dockerignore
+

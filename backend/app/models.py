@@ -84,6 +84,10 @@ class Scenario:
     logs: list[LogEntry]
     runbooks: list[Runbook]
     ground_truth: GroundTruth
+    # Eval-only metadata: where the case came from, and the decoys a hypothesis must not
+    # blame. Ignored by the pipeline itself.
+    source: dict | None = None
+    red_herrings: list[dict] = field(default_factory=list)
 
     @property
     def detected_dt(self) -> datetime:

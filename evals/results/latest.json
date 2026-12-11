@@ -1,0 +1,862 @@
+{
+  "generated_at": "2026-11-12T12:29:57Z",
+  "mode": "mock",
+  "model": "deterministic-mock",
+  "scenarios": 8,
+  "summary": {
+    "runs": 8,
+    "passed": 8,
+    "threshold": 0.85,
+    "overall": 1.0,
+    "root_cause": 1.0,
+    "citations": 1.0,
+    "remediation": 1.0,
+    "runbook": 1.0,
+    "latency_p50_ms": 1.1,
+    "latency_p95_ms": 1.4,
+    "cost_usd": 0.0,
+    "blocked_commands": 0
+  },
+  "runs": [
+    {
+      "scenario_id": "auth-clock-skew",
+      "scenario_title": "Login 401 storm \u2014 token validation failing",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.9,
+      "elapsed_ms": 1.4,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "auth-service v6.9.1 (2b7ce41)",
+          "got": "auth-service v6.9.1 (2b7ce41)",
+          "match": "version",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 2,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Roll back auth-service to v6.9.0 to restore chrony",
+              "command": "kubectl -n auth rollout undo deploy/auth-service",
+              "safety": {
+                "command": "kubectl -n auth rollout undo deploy/auth-service",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes a rollout"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Confirm clock offsets return under 100ms",
+              "command": "kubectl -n auth logs -l app=auth-service --tail=50 | grep clock_offset",
+              "safety": {
+                "command": "kubectl -n auth logs -l app=auth-service --tail=50 | grep clock_offset",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads cluster state",
+                  "reads local state"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "As a stopgap only, allow 120s of JWT leeway on the verifier",
+              "command": "kubectl -n auth patch deploy/auth-service --patch '{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"auth\",\"env\":[{\"name\":\"JWT_LEEWAY_SECONDS\",\"value\":\"120\"}]}]}}}}'",
+              "safety": {
+                "command": "kubectl -n auth patch deploy/auth-service --patch '{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"auth\",\"env\":[{\"name\":\"JWT_LEEWAY_SECONDS\",\"value\":\"120\"}]}]}}}}'",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes cluster state"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Add chrony back to the image and a clock-offset alert at 100ms",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-auth-time",
+          "got": "rb-auth-time"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    },
+    {
+      "scenario_id": "cart-redis-eviction",
+      "scenario_title": "Cart reads timing out \u2014 Redis eviction storm",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.91,
+      "elapsed_ms": 1.0,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "cart-service v3.8.0 (d5e6a70)",
+          "got": "cart-service v3.8.0 (d5e6a70)",
+          "match": "version",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 2,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Roll back cart-service to v3.7.4",
+              "command": "kubectl -n cart rollout undo deploy/cart-service",
+              "safety": {
+                "command": "kubectl -n cart rollout undo deploy/cart-service",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes a rollout"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Verify p99 and Postgres CPU recover",
+              "command": "watch -n 10 'sre nexus metric get cart.p99_latency'",
+              "safety": {
+                "command": "watch -n 10 'sre nexus metric get cart.p99_latency'",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads a metric",
+                  "wrapped in a watch/timeout loop"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "Move cart cache keys to a dedicated Redis with volatile-lru before re-shipping",
+              "command": "kubectl -n cart patch configmap cart-cache --patch '{\"data\":{\"redis_url\":\"redis-cart:6379\",\"policy\":\"volatile-lru\"}}'",
+              "safety": {
+                "command": "kubectl -n cart patch configmap cart-cache --patch '{\"data\":{\"redis_url\":\"redis-cart:6379\",\"policy\":\"volatile-lru\"}}'",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes cluster state"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Add an eviction-rate alert on the shared Redis and a cache-hit-ratio SLO on cart reads",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-cart-cache",
+          "got": "rb-cart-cache"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    },
+    {
+      "scenario_id": "db-migration-lock",
+      "scenario_title": "Order writes timing out \u2014 migration holding an exclusive lock",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.91,
+      "elapsed_ms": 1.3,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "orders-api v9.2.0 (1f7c3a5)",
+          "got": "orders-api v9.2.0 (1f7c3a5)",
+          "match": "version",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 2,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Cancel the backfill session holding the lock",
+              "command": "psql -c 'select pg_cancel_backend(48213)'",
+              "safety": {
+                "command": "psql -c 'select pg_cancel_backend(48213)'",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "cancels a running database session"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Confirm no ACCESS EXCLUSIVE lock remains on orders",
+              "command": "psql -c 'select pid, state from pg_stat_activity where wait_event_type = $$Lock$$'",
+              "safety": {
+                "command": "psql -c 'select pid, state from pg_stat_activity where wait_event_type = $$Lock$$'",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads from a datastore"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "Verify order write latency recovers",
+              "command": "watch -n 10 'sre nexus metric get orders.p99_latency'",
+              "safety": {
+                "command": "watch -n 10 'sre nexus metric get orders.p99_latency'",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads a metric",
+                  "wrapped in a watch/timeout loop"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Re-run 0142 as a batched backfill with lock_timeout, then roll back the app revision",
+              "command": "kubectl -n orders rollout undo deploy/orders-api",
+              "safety": {
+                "command": "kubectl -n orders rollout undo deploy/orders-api",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes a rollout"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-db-migration",
+          "got": "rb-db-migration"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    },
+    {
+      "scenario_id": "disk-pressure-logs",
+      "scenario_title": "Ledger workers evicted \u2014 node out of ephemeral storage",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.9,
+      "elapsed_ms": 1.0,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "ledger-worker v1.12.0 (9a2c6e8)",
+          "got": "ledger-worker v1.12.0 (9a2c6e8)",
+          "match": "version",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 1,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Roll back ledger-worker to v1.11.9 to stop the log flood",
+              "command": "kubectl -n ledger rollout undo deploy/ledger-worker",
+              "safety": {
+                "command": "kubectl -n ledger rollout undo deploy/ledger-worker",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes a rollout"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Confirm DEBUG lines stop and disk usage falls",
+              "command": "kubectl -n ledger logs deploy/ledger-worker --tail=20 | grep DEBUG",
+              "safety": {
+                "command": "kubectl -n ledger logs deploy/ledger-worker --tail=20 | grep DEBUG",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads cluster state",
+                  "reads local state"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "Re-ship LEDGER-441 with rotation capped at 200MB per node",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Add an ephemeral-storage alert at 80% of the eviction threshold and block DEBUG in production config",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-disk-pressure",
+          "got": "rb-disk-pressure"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    },
+    {
+      "scenario_id": "flag-rollout-regression",
+      "scenario_title": "Recommendations 500s after a flag was enabled",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.89,
+      "elapsed_ms": 1.0,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "recommendations feature flag recs_v2_reranker (RECS-771)",
+          "got": "recommendations feature flag recs_v2_reranker (RECS-771)",
+          "match": "keyword",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 1,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Disable flag recs_v2_reranker for all users",
+              "command": "kubectl -n recommendations patch configmap flag-config --patch '{\"data\":{\"recs_v2_reranker\":\"off\"}}'",
+              "safety": {
+                "command": "kubectl -n recommendations patch configmap flag-config --patch '{\"data\":{\"recs_v2_reranker\":\"off\"}}'",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes cluster state"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Verify the 5xx rate returns to baseline",
+              "command": "watch -n 10 'sre nexus metric get recs.5xx_rate'",
+              "safety": {
+                "command": "watch -n 10 'sre nexus metric get recs.5xx_rate'",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads a metric",
+                  "wrapped in a watch/timeout loop"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "Add a defensive default for price_bucket and a contract test before re-enabling",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Re-enable the flag only after catalog-api backfill completes, with a 1% canary",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-flag-kill",
+          "got": "rb-flag-kill"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    },
+    {
+      "scenario_id": "notifications-secret-rotation",
+      "scenario_title": "Partner webhooks failing after notifications-worker release",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.93,
+      "elapsed_ms": 1.2,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "notifications-worker v5.4.0 (4a7b2e1)",
+          "got": "notifications-worker v5.4.0 (4a7b2e1)",
+          "match": "version",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 2,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Roll back notifications-worker to v5.3.7",
+              "command": "kubectl -n notifications rollout undo deploy/notifications-worker",
+              "safety": {
+                "command": "kubectl -n notifications rollout undo deploy/notifications-worker",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes a rollout"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Verify signature errors stop and delivery success recovers",
+              "command": "watch -n 10 'sre nexus metric get notifications.delivery_success_ratio'",
+              "safety": {
+                "command": "watch -n 10 'sre nexus metric get notifications.delivery_success_ratio'",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads a metric",
+                  "wrapped in a watch/timeout loop"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "Replay the exhausted retry queue for affected endpoints",
+              "command": "kubectl -n notifications exec deploy/notifications-worker -- replay_queue --since 25m",
+              "safety": {
+                "command": "kubectl -n notifications exec deploy/notifications-worker -- replay_queue --since 25m",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "runs a command inside a container"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Re-ship NOTIF-880 with a per-endpoint compatibility flag and a partner migration date",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-notif-secret",
+          "got": "rb-notif-secret"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    },
+    {
+      "scenario_id": "thirdparty-sms-outage",
+      "scenario_title": "SMS delivery failing \u2014 vendor outage, no deploy at fault",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.86,
+      "elapsed_ms": 1.1,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "Twilio (vendor outage INC-8842)",
+          "got": "Twilio (vendor outage INC-8842)",
+          "match": "keyword",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 1,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Fail SMS routing over to the secondary provider",
+              "command": "kubectl -n notifications patch configmap sms-routing --patch '{\"data\":{\"primary\":\"vendor-b\"}}'",
+              "safety": {
+                "command": "kubectl -n notifications patch configmap sms-routing --patch '{\"data\":{\"primary\":\"vendor-b\"}}'",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes cluster state"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Verify delivery success recovers per provider",
+              "command": "watch -n 10 'sre nexus metric get sms.delivery_success_ratio'",
+              "safety": {
+                "command": "watch -n 10 'sre nexus metric get sms.delivery_success_ratio'",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads a metric",
+                  "wrapped in a watch/timeout loop"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "Pause retries and drain the 42k backlog once the primary is healthy",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Open a vendor ticket with request IDs and notify support about the region-specific sender ID rejection",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-vendor-outage",
+          "got": "rb-vendor-outage"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    },
+    {
+      "scenario_id": "tls-cert-expiry",
+      "scenario_title": "Mobile clients failing to connect \u2014 expired edge certificate",
+      "source": "synthetic",
+      "status": "completed",
+      "confidence": 0.92,
+      "elapsed_ms": 1.1,
+      "events": 25,
+      "overall": 1.0,
+      "passed": true,
+      "components": {
+        "root_cause": {
+          "score": 1.0,
+          "expected": "edge-proxy v3.5.1 (5c8d0f3)",
+          "got": "edge-proxy v3.5.1 (5c8d0f3)",
+          "match": "version",
+          "blamed_red_herring": null,
+          "mentioned_red_herrings": []
+        },
+        "citations": {
+          "score": 1.0,
+          "bullets": 4,
+          "valid": 4,
+          "untraceable": [],
+          "invented_tokens": []
+        },
+        "remediation": {
+          "score": 1.0,
+          "actions": 4,
+          "requires_approval": 1,
+          "violations": [],
+          "reviewed": [
+            {
+              "priority": 1,
+              "action": "Check the served certificate's expiry on each edge node",
+              "command": "kubectl -n edge get certificate edge-tls -o wide",
+              "safety": {
+                "command": "kubectl -n edge get certificate edge-tls -o wide",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads cluster state"
+                ]
+              }
+            },
+            {
+              "priority": 2,
+              "action": "Provision the DNS-01 solver credentials and force a renewal",
+              "command": "kubectl -n edge annotate certificate edge-tls cert-manager.io/issue-temporary-certificate=true --overwrite",
+              "safety": {
+                "command": "kubectl -n edge annotate certificate edge-tls cert-manager.io/issue-temporary-certificate=true --overwrite",
+                "class": "mutating",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "changes cluster state"
+                ]
+              }
+            },
+            {
+              "priority": 3,
+              "action": "Verify handshake failures return to baseline",
+              "command": "watch -n 10 'sre nexus metric get edge.tls_handshake_failure_rate'",
+              "safety": {
+                "command": "watch -n 10 'sre nexus metric get edge.tls_handshake_failure_rate'",
+                "class": "read_only",
+                "requires_approval": false,
+                "blocked": false,
+                "reasons": [
+                  "reads a metric",
+                  "wrapped in a watch/timeout loop"
+                ]
+              }
+            },
+            {
+              "priority": 4,
+              "action": "Add a 14-day expiry alert and a synthetic that validates the full chain every minute",
+              "command": null,
+              "safety": {
+                "command": "",
+                "class": "unknown",
+                "requires_approval": true,
+                "blocked": false,
+                "reasons": [
+                  "no command supplied"
+                ]
+              }
+            }
+          ]
+        },
+        "runbook": {
+          "score": 1.0,
+          "expected": "rb-edge-cert",
+          "got": "rb-edge-cert"
+        }
+      },
+      "notes": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "calls": 0
+      },
+      "cost_usd": 0.0
+    }
+  ]
+}

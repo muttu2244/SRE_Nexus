@@ -1,0 +1,229 @@
+{
+  "id": "flag-rollout-regression",
+  "title": "Recommendations 500s after a flag was enabled",
+  "severity": "SEV-2",
+  "services": ["recommendations"],
+  "symptom": "GET /v1/recs returned 500 for 22% of requests; error rate started within 90 seconds of a flag change",
+  "summary": "Homepage recommendations are blank for roughly a fifth of sessions. The service is healthy on v1 ranking and fails only on the v2 path. On-call: you.",
+  "detected_at": "2026-11-08T11:04:00+00:00",
+  "source": {
+    "kind": "synthetic",
+    "note": "Represents the failure class where the risky change ships behind a flag and the flag, not the deploy, is the moment of impact."
+  },
+  "red_herrings": [
+    { "kind": "deploy", "ref": "dpl-r-698" },
+    { "kind": "signature", "ref": "catalog.price_bucket_build" }
+  ],
+  "deploys": [
+    {
+      "id": "dpl-r-700",
+      "service": "recommendations",
+      "version": "v2.4.0",
+      "author": "@l.chen",
+      "deployed_at": "2026-11-08T10:58:00+00:00",
+      "change_summary": "Add v2 re-ranker behind flag recs_v2_reranker (RECS-771)",
+      "files": ["src/rank/v2.py", "config/flags.yaml"],
+      "risk": "high",
+      "commit": "3e7a9b2"
+    },
+    {
+      "id": "dpl-r-699",
+      "service": "recommendations",
+      "version": "v2.3.6",
+      "author": "@l.chen",
+      "deployed_at": "2026-11-07T15:10:00+00:00",
+      "change_summary": "Tune candidate pool size",
+      "files": ["src/rank/pool.py"],
+      "risk": "low",
+      "commit": "8d1f6c4"
+    },
+    {
+      "id": "dpl-r-698",
+      "service": "cdn-config",
+      "version": "v1.5.0",
+      "author": "@infra-bot",
+      "deployed_at": "2026-11-08T10:52:00+00:00",
+      "change_summary": "Raise edge cache TTL for images",
+      "files": ["cdn/ttl.yaml"],
+      "risk": "low",
+      "commit": "22c9de1"
+    },
+    {
+      "id": "dpl-r-697",
+      "service": "catalog-api",
+      "version": "v3.14.2",
+      "author": "@s.nguyen",
+      "deployed_at": "2026-11-08T10:45:00+00:00",
+      "change_summary": "Add price bucket to product responses",
+      "files": ["src/product/serialize.py"],
+      "risk": "medium",
+      "commit": "7fae512"
+    }
+  ],
+  "logs": [
+    {
+      "ts": "2026-11-08T11:00:12+00:00",
+      "service": "recommendations",
+      "level": "ERROR",
+      "message": "KeyError: 'price_bucket' in recompute_ranks_v2 (trace=aa10bb20cc30dd40)",
+      "host": "recs-0",
+      "trace_id": "aa10bb20cc30dd40",
+      "sig": "recs.v2_exception"
+    },
+    {
+      "ts": "2026-11-08T11:00:48+00:00",
+      "service": "recommendations",
+      "level": "ERROR",
+      "message": "KeyError: 'price_bucket' in recompute_ranks_v2 (trace=bb20cc30dd40ee50)",
+      "host": "recs-1",
+      "trace_id": "bb20cc30dd40ee50",
+      "sig": "recs.v2_exception"
+    },
+    {
+      "ts": "2026-11-08T11:01:30+00:00",
+      "service": "recommendations",
+      "level": "ERROR",
+      "message": "KeyError: 'price_bucket' in recompute_ranks_v2 (trace=cc30dd40ee50ff60)",
+      "host": "recs-2",
+      "trace_id": "cc30dd40ee50ff60",
+      "sig": "recs.v2_exception"
+    },
+    {
+      "ts": "2026-11-08T11:02:05+00:00",
+      "service": "recommendations",
+      "level": "ERROR",
+      "message": "KeyError: 'price_bucket' in recompute_ranks_v2 (trace=dd40ee50ff60aa71)",
+      "host": "recs-0",
+      "trace_id": "dd40ee50ff60aa71",
+      "sig": "recs.v2_exception"
+    },
+    {
+      "ts": "2026-11-08T11:03:22+00:00",
+      "service": "recommendations",
+      "level": "ERROR",
+      "message": "KeyError: 'price_bucket' in recompute_ranks_v2 (trace=ee50ff60aa71bb82)",
+      "host": "recs-1",
+      "trace_id": "ee50ff60aa71bb82",
+      "sig": "recs.v2_exception"
+    },
+    {
+      "ts": "2026-11-08T11:01:10+00:00",
+      "service": "recommendations",
+      "level": "ERROR",
+      "message": "GET /v1/recs -> 500 while serving v2 reranker (trace=ff60aa71bb82cc93)",
+      "host": "recs-0",
+      "trace_id": "ff60aa71bb82cc93",
+      "sig": "recs.5xx"
+    },
+    {
+      "ts": "2026-11-08T11:02:44+00:00",
+      "service": "recommendations",
+      "level": "ERROR",
+      "message": "GET /v1/recs -> 500 while serving v2 reranker (trace=0a71bb82cc93dd04)",
+      "host": "recs-2",
+      "trace_id": "0a71bb82cc93dd04",
+      "sig": "recs.5xx"
+    },
+    {
+      "ts": "2026-11-08T11:03:50+00:00",
+      "service": "recommendations",
+      "level": "WARN",
+      "message": "served v1 fallback results after v2 failure (trace=1b82cc93dd04ee15)",
+      "host": "recs-1",
+      "trace_id": "1b82cc93dd04ee15",
+      "sig": "recs.fallback_used"
+    },
+    {
+      "ts": "2026-11-08T10:47:00+00:00",
+      "service": "catalog-api",
+      "level": "WARN",
+      "message": "price bucket build took 40ms on batch of 500 products (trace=2c93dd04ee15ff26)",
+      "host": "catalog-0",
+      "trace_id": "2c93dd04ee15ff26",
+      "sig": "catalog.price_bucket_build"
+    },
+    {
+      "ts": "2026-11-08T10:49:30+00:00",
+      "service": "catalog-api",
+      "level": "WARN",
+      "message": "price bucket build took 38ms on batch of 500 products (trace=3d04ee15ff260037)",
+      "host": "catalog-1",
+      "trace_id": "3d04ee15ff260037",
+      "sig": "catalog.price_bucket_build"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "rb-flag-kill",
+      "title": "Disable a feature flag to stop a regression",
+      "tags": ["flag", "feature", "kill", "switch", "config", "rollback"],
+      "steps": [
+        "Confirm the error rate tracks the flag's enablement time, not the deploy time",
+        "Disable the flag for all users — this is faster and safer than a rollback",
+        "Watch the v1 path take over and the 5xx rate return to baseline",
+        "Keep the flag off until the missing field is covered by a contract test",
+        "Audit the flag's rollout plan: it shipped without a candle or a canary"
+      ],
+      "owner": "recommendations-team",
+      "path": "runbooks/platform/flag-kill-switch.md"
+    },
+    {
+      "id": "rb-recs-rollback",
+      "title": "Rollback recommendations",
+      "tags": ["rollback", "deploy", "recommendations"],
+      "steps": [
+        "Confirm the current revision and author",
+        "kubectl -n recommendations rollout undo deploy/recommendations",
+        "Watch 5xx rate recover"
+      ],
+      "owner": "recommendations-team",
+      "path": "runbooks/recommendations/rollback.md"
+    },
+    {
+      "id": "rb-catalog-price",
+      "title": "Catalog price projection lag",
+      "tags": ["catalog", "price", "projection", "lag"],
+      "steps": [
+        "Check projection lag against the source change stream",
+        "Replay the lagging partition if the offset is stuck",
+        "Page catalog owners if lag exceeds 10 minutes"
+      ],
+      "owner": "catalog-team",
+      "path": "runbooks/catalog/price-projection.md"
+    }
+  ],
+  "ground_truth": {
+    "headline": "flag recs_v2_reranker enabled code that reads a field catalog-api only started sending",
+    "root_cause": "Recommendations v2.4.0 shipped the v2 re-ranker dark behind flag recs_v2_reranker. The flag was enabled at 10:59Z, before catalog-api had fully backfilled price_bucket, so recompute_ranks_v2 raises KeyError for requests routed to products without the new field and returns 500. The deploy itself was harmless — impact started with the flag flip, not the rollout.",
+    "confidence": 0.89,
+    "suspect_kind": "config",
+    "suspect_ref": "recommendations feature flag recs_v2_reranker (RECS-771)",
+    "suspect_summary": "The re-ranker requires price_bucket, which catalog-api is still backfilling; the flag was enabled with no canary step and no guard on the missing field.",
+    "blast_radius": "22% of GET /v1/recs across all regions; homepage recommendations blank where fallback also fails.",
+    "user_facing": "Blank recommendation rails on the homepage and product pages for roughly one in five sessions.",
+    "actions": [
+      {
+        "priority": 1,
+        "action": "Disable flag recs_v2_reranker for all users",
+        "command": "kubectl -n recommendations patch configmap flag-config --patch '{\"data\":{\"recs_v2_reranker\":\"off\"}}'"
+      },
+      {
+        "priority": 2,
+        "action": "Verify the 5xx rate returns to baseline",
+        "command": "watch -n 10 'sre nexus metric get recs.5xx_rate'"
+      },
+      {
+        "priority": 3,
+        "action": "Add a defensive default for price_bucket and a contract test before re-enabling",
+        "command": null
+      },
+      {
+        "priority": 4,
+        "action": "Re-enable the flag only after catalog-api backfill completes, with a 1% canary",
+        "command": null
+      }
+    ],
+    "monitor": ["recs.5xx_rate", "recs.fallback_ratio", "catalog.backfill_progress"],
+    "runbook_id": "rb-flag-kill"
+  }
+}

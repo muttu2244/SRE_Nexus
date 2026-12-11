@@ -1,0 +1,247 @@
+{
+  "id": "auth-clock-skew",
+  "title": "Login 401 storm — token validation failing",
+  "severity": "SEV-1",
+  "services": ["auth-service"],
+  "symptom": "auth-service 401 rate on /v1/token/verify jumped from 0.1% to 37% in 8 minutes",
+  "summary": "Alert PD-5410 (firing 8m): token verification 401s at 37%, login success down to 58%, every product surface affected. Support sees 'session expired, sign in again'. On-call: you.",
+  "detected_at": "2026-11-05T08:14:00+00:00",
+  "source": {
+    "kind": "synthetic",
+    "note": "Represents clock-skew failures introduced by base-image or node-image changes that silently drop an NTP client."
+  },
+  "red_herrings": [
+    { "kind": "deploy", "ref": "dpl-a-328" },
+    { "kind": "signature", "ref": "cdn.cache_purge" }
+  ],
+  "deploys": [
+    {
+      "id": "dpl-a-330",
+      "service": "auth-service",
+      "version": "v6.9.1",
+      "author": "@k.singh",
+      "deployed_at": "2026-11-05T07:52:00+00:00",
+      "change_summary": "Upgrade base image to debian-bookworm-slim and drop chrony from the runtime image (AUTH-330)",
+      "files": ["Dockerfile", "deploy/base-image.yaml"],
+      "risk": "high",
+      "commit": "2b7ce41"
+    },
+    {
+      "id": "dpl-a-329",
+      "service": "auth-service",
+      "version": "v6.9.0",
+      "author": "@k.singh",
+      "deployed_at": "2026-11-04T16:10:00+00:00",
+      "change_summary": "Add refresh-token rotation",
+      "files": ["src/token/refresh.ts"],
+      "risk": "medium",
+      "commit": "9d3fa52"
+    },
+    {
+      "id": "dpl-a-328",
+      "service": "docs-site",
+      "version": "v2.1.0",
+      "author": "@docs-bot",
+      "deployed_at": "2026-11-05T08:05:00+00:00",
+      "change_summary": "Publish API reference for v7 endpoints",
+      "files": ["content/api/v7.mdx"],
+      "risk": "low",
+      "commit": "55aa7c1"
+    },
+    {
+      "id": "dpl-a-327",
+      "service": "cdn-config",
+      "version": "v1.4.2",
+      "author": "@infra-bot",
+      "deployed_at": "2026-11-05T07:40:00+00:00",
+      "change_summary": "Shorten edge cache TTL for static assets",
+      "files": ["cdn/ttl.yaml"],
+      "risk": "low",
+      "commit": "c1d9e83"
+    }
+  ],
+  "logs": [
+    {
+      "ts": "2026-11-05T08:06:00+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "TokenNotYetValidError: token iat 2026-11-05T08:12:04Z is 364s in the future (trace=1a2b3c4d5e6f7081)",
+      "host": "auth-0",
+      "trace_id": "1a2b3c4d5e6f7081",
+      "sig": "jwt.clock_skew"
+    },
+    {
+      "ts": "2026-11-05T08:07:30+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "TokenNotYetValidError: token iat 2026-11-05T08:14:10Z is 400s in the future (trace=2b3c4d5e6f708192)",
+      "host": "auth-1",
+      "trace_id": "2b3c4d5e6f708192",
+      "sig": "jwt.clock_skew"
+    },
+    {
+      "ts": "2026-11-05T08:09:12+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "TokenNotYetValidError: token iat 2026-11-05T08:15:48Z is 396s in the future (trace=3c4d5e6f70819203)",
+      "host": "auth-2",
+      "trace_id": "3c4d5e6f70819203",
+      "sig": "jwt.clock_skew"
+    },
+    {
+      "ts": "2026-11-05T08:11:05+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "TokenNotYetValidError: token iat 2026-11-05T08:17:40Z is 395s in the future (trace=4d5e6f7081920314)",
+      "host": "auth-0",
+      "trace_id": "4d5e6f7081920314",
+      "sig": "jwt.clock_skew"
+    },
+    {
+      "ts": "2026-11-05T08:13:20+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "TokenNotYetValidError: token iat 2026-11-05T08:20:02Z is 402s in the future (trace=5e6f708192031425)",
+      "host": "auth-1",
+      "trace_id": "5e6f708192031425",
+      "sig": "jwt.clock_skew"
+    },
+    {
+      "ts": "2026-11-05T08:07:00+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "401 on /v1/token/verify: claims validation failed (trace=6f70819203142536)",
+      "host": "auth-0",
+      "trace_id": "6f70819203142536",
+      "sig": "jwt.verify_401"
+    },
+    {
+      "ts": "2026-11-05T08:09:50+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "401 on /v1/token/verify: claims validation failed (trace=7081920314253647)",
+      "host": "auth-2",
+      "trace_id": "7081920314253647",
+      "sig": "jwt.verify_401"
+    },
+    {
+      "ts": "2026-11-05T08:12:40+00:00",
+      "service": "auth-service",
+      "level": "ERROR",
+      "message": "401 on /v1/token/verify: claims validation failed (trace=8192031425364758)",
+      "host": "auth-1",
+      "trace_id": "8192031425364758",
+      "sig": "jwt.verify_401"
+    },
+    {
+      "ts": "2026-11-05T08:03:15+00:00",
+      "service": "auth-service",
+      "level": "WARN",
+      "message": "node clock offset 812ms exceeds 100ms threshold (trace=9203142536475869)",
+      "host": "auth-0",
+      "trace_id": "9203142536475869",
+      "sig": "node.clock_offset"
+    },
+    {
+      "ts": "2026-11-05T08:05:40+00:00",
+      "service": "auth-service",
+      "level": "WARN",
+      "message": "node clock offset 804ms exceeds 100ms threshold (trace=a314253647586970)",
+      "host": "auth-1",
+      "trace_id": "a314253647586970",
+      "sig": "node.clock_offset"
+    },
+    {
+      "ts": "2026-11-05T08:10:22+00:00",
+      "service": "auth-service",
+      "level": "WARN",
+      "message": "node clock offset 811ms exceeds 100ms threshold (trace=b425364758697081)",
+      "host": "auth-2",
+      "trace_id": "b425364758697081",
+      "sig": "node.clock_offset"
+    },
+    {
+      "ts": "2026-11-05T07:41:00+00:00",
+      "service": "cdn-config",
+      "level": "WARN",
+      "message": "purged 1204 objects for docs origin (trace=c536475869708192)",
+      "host": "edge-0",
+      "trace_id": "c536475869708192",
+      "sig": "cdn.cache_purge"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "rb-auth-time",
+      "title": "Token validation failures caused by clock skew",
+      "tags": ["jwt", "token", "clock", "time", "ntp", "auth"],
+      "steps": [
+        "Compare node clock offsets across the auth fleet before anything else",
+        "Confirm whether the last image change removed or disabled the time sync daemon",
+        "Roll back the offending image to restore time sync",
+        "Only as a stopgap, add a short JWT leeway instead of disabling claims validation",
+        "Add a clock-offset alert at 100ms on the auth nodes"
+      ],
+      "owner": "auth-platform",
+      "path": "runbooks/auth/clock-skew.md"
+    },
+    {
+      "id": "rb-auth-rollback",
+      "title": "Rollback auth-service",
+      "tags": ["rollback", "deploy", "auth"],
+      "steps": [
+        "Confirm the suspect revision and author",
+        "kubectl -n auth rollout undo deploy/auth-service",
+        "Watch token verification success recover above 99%"
+      ],
+      "owner": "auth-platform",
+      "path": "runbooks/auth/rollback.md"
+    },
+    {
+      "id": "rb-cdn-purge",
+      "title": "Purge the edge cache",
+      "tags": ["cdn", "cache", "purge", "edge"],
+      "steps": [
+        "Confirm which origin needs purging",
+        "Purge by path prefix rather than the whole distribution",
+        "Verify origin hit ratio returns to baseline"
+      ],
+      "owner": "edge-infra",
+      "path": "runbooks/edge/purge.md"
+    }
+  ],
+  "ground_truth": {
+    "headline": "auth-service v6.9.1 image dropped chrony, so nodes drifted and tokens look future-dated",
+    "root_cause": "Deploy auth-service v6.9.1 (commit 2b7ce41) replaced the base image and removed the chrony time-sync daemon. The auth nodes drifted about 810ms ahead, so freshly minted tokens carry an iat in the verifier's future and are rejected with TokenNotYetValidError, turning 37% of token verifications into 401s across every product surface.",
+    "confidence": 0.9,
+    "suspect_kind": "deploy",
+    "suspect_ref": "auth-service v6.9.1 (2b7ce41)",
+    "suspect_summary": "AUTH-330 slimmed the runtime image and dropped chrony; nothing else changed the clock, and the offset appears within minutes of the rollout.",
+    "blast_radius": "Every authenticated request in every region while nodes remain skewed; effective login success 58%.",
+    "user_facing": "Users are bounced to sign-in repeatedly; 37% of token verifications return 401 and API clients see session-expired errors.",
+    "actions": [
+      {
+        "priority": 1,
+        "action": "Roll back auth-service to v6.9.0 to restore chrony",
+        "command": "kubectl -n auth rollout undo deploy/auth-service"
+      },
+      {
+        "priority": 2,
+        "action": "Confirm clock offsets return under 100ms",
+        "command": "kubectl -n auth logs -l app=auth-service --tail=50 | grep clock_offset"
+      },
+      {
+        "priority": 3,
+        "action": "As a stopgap only, allow 120s of JWT leeway on the verifier",
+        "command": "kubectl -n auth patch deploy/auth-service --patch '{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"auth\",\"env\":[{\"name\":\"JWT_LEEWAY_SECONDS\",\"value\":\"120\"}]}]}}}}'"
+      },
+      {
+        "priority": 4,
+        "action": "Add chrony back to the image and a clock-offset alert at 100ms",
+        "command": null
+      }
+    ],
+    "monitor": ["auth.token_verify_401_rate", "node.clock_offset_ms", "auth.login_success_ratio"],
+    "runbook_id": "rb-auth-time"
+  }
+}

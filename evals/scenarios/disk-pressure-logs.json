@@ -1,0 +1,217 @@
+{
+  "id": "disk-pressure-logs",
+  "title": "Ledger workers evicted — node out of ephemeral storage",
+  "severity": "SEV-2",
+  "services": ["ledger-worker"],
+  "symptom": "6 of 14 ledger-worker pods evicted with DiskPressure; reconciliation backlog at 40 minutes",
+  "summary": "Alert PD-5680 (firing 8m): pods evicted from three nodes with ephemeral storage exhausted, reconciliation backlog growing. Finance dashboards are stale. On-call: you.",
+  "detected_at": "2026-11-10T14:26:00+00:00",
+  "source": {
+    "kind": "synthetic",
+    "note": "Represents log-volume-induced storage exhaustion: the deploy is correct in behaviour and wrong in verbosity."
+  },
+  "red_herrings": [
+    { "kind": "deploy", "ref": "dpl-l-328" },
+    { "kind": "signature", "ref": "search.shard_rebalance" }
+  ],
+  "deploys": [
+    {
+      "id": "dpl-l-330",
+      "service": "ledger-worker",
+      "version": "v1.12.0",
+      "author": "@m.osei",
+      "deployed_at": "2026-11-10T14:05:00+00:00",
+      "change_summary": "Enable DEBUG logging for reconciliation batches (LEDGER-441)",
+      "files": ["src/recon/log.py", "config/logging.yaml"],
+      "risk": "high",
+      "commit": "9a2c6e8"
+    },
+    {
+      "id": "dpl-l-329",
+      "service": "ledger-worker",
+      "version": "v1.11.9",
+      "author": "@m.osei",
+      "deployed_at": "2026-11-10T09:15:00+00:00",
+      "change_summary": "Fix decimal rounding in fee totals",
+      "files": ["src/recon/fees.py"],
+      "risk": "low",
+      "commit": "d3f8b17"
+    },
+    {
+      "id": "dpl-l-328",
+      "service": "search-indexer",
+      "version": "v2.0.0",
+      "author": "@j.liu",
+      "deployed_at": "2026-11-10T14:00:00+00:00",
+      "change_summary": "Move to two-phase index commits",
+      "files": ["src/index/commit.ts"],
+      "risk": "medium",
+      "commit": "6b1d5a9"
+    }
+  ],
+  "logs": [
+    {
+      "ts": "2026-11-10T14:18:00+00:00",
+      "service": "ledger-worker",
+      "level": "ERROR",
+      "message": "DiskPressure on node ip-10-0-3-14, kubelet evicting pods (trace=0f1e2d3c4b5a6978)",
+      "host": "node-14",
+      "trace_id": "0f1e2d3c4b5a6978",
+      "sig": "node.disk_pressure"
+    },
+    {
+      "ts": "2026-11-10T14:19:30+00:00",
+      "service": "ledger-worker",
+      "level": "ERROR",
+      "message": "DiskPressure on node ip-10-0-3-22, kubelet evicting pods (trace=1e2d3c4b5a697887)",
+      "host": "node-22",
+      "trace_id": "1e2d3c4b5a697887",
+      "sig": "node.disk_pressure"
+    },
+    {
+      "ts": "2026-11-10T14:21:10+00:00",
+      "service": "ledger-worker",
+      "level": "ERROR",
+      "message": "DiskPressure on node ip-10-0-3-31, kubelet evicting pods (trace=2d3c4b5a69788796)",
+      "host": "node-31",
+      "trace_id": "2d3c4b5a69788796",
+      "sig": "node.disk_pressure"
+    },
+    {
+      "ts": "2026-11-10T14:23:40+00:00",
+      "service": "ledger-worker",
+      "level": "ERROR",
+      "message": "DiskPressure on node ip-10-0-3-14, kubelet evicting pods (trace=3c4b5a69788796a5)",
+      "host": "node-14",
+      "trace_id": "3c4b5a69788796a5",
+      "sig": "node.disk_pressure"
+    },
+    {
+      "ts": "2026-11-10T14:10:20+00:00",
+      "service": "ledger-worker",
+      "level": "WARN",
+      "message": "DEBUG reconcile batch 4821 wrote 38MB to /var/log/ledger/debug (trace=4b5a69788796a5b4)",
+      "host": "node-14",
+      "trace_id": "4b5a69788796a5b4",
+      "sig": "ledger.debug_spam"
+    },
+    {
+      "ts": "2026-11-10T14:14:05+00:00",
+      "service": "ledger-worker",
+      "level": "WARN",
+      "message": "DEBUG reconcile batch 4830 wrote 41MB to /var/log/ledger/debug (trace=5a69788796a5b4c3)",
+      "host": "node-22",
+      "trace_id": "5a69788796a5b4c3",
+      "sig": "ledger.debug_spam"
+    },
+    {
+      "ts": "2026-11-10T14:17:45+00:00",
+      "service": "ledger-worker",
+      "level": "WARN",
+      "message": "DEBUG reconcile batch 4844 wrote 39MB to /var/log/ledger/debug (trace=69788796a5b4c3d2)",
+      "host": "node-31",
+      "trace_id": "69788796a5b4c3d2",
+      "sig": "ledger.debug_spam"
+    },
+    {
+      "ts": "2026-11-10T14:20:15+00:00",
+      "service": "ledger-worker",
+      "level": "ERROR",
+      "message": "pod ledger-worker-7f9c evicted: ephemeral storage exhausted (trace=788796a5b4c3d2e1)",
+      "host": "node-14",
+      "trace_id": "788796a5b4c3d2e1",
+      "sig": "ledger.pod_evicted"
+    },
+    {
+      "ts": "2026-11-10T14:24:50+00:00",
+      "service": "ledger-worker",
+      "level": "ERROR",
+      "message": "pod ledger-worker-4b2d evicted: ephemeral storage exhausted (trace=8796a5b4c3d2e1f0)",
+      "host": "node-22",
+      "trace_id": "8796a5b4c3d2e1f0",
+      "sig": "ledger.pod_evicted"
+    },
+    {
+      "ts": "2026-11-10T13:55:00+00:00",
+      "service": "search-indexer",
+      "level": "WARN",
+      "message": "shard rebalance took 900ms on 4 shards (trace=96a5b4c3d2e1f00f)",
+      "host": "search-0",
+      "trace_id": "96a5b4c3d2e1f00f",
+      "sig": "search.shard_rebalance"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "rb-disk-pressure",
+      "title": "Ephemeral storage exhaustion and DiskPressure evictions",
+      "tags": ["disk", "storage", "eviction", "diskpressure", "logs"],
+      "steps": [
+        "Compare node ephemeral storage against the last hour, and correlate the growth with a log-volume change",
+        "Roll back the change that raised log verbosity rather than deleting logs under pressure",
+        "Confirm evicted pods are rescheduled onto clean nodes",
+        "Set a log rotation cap and a DEBUG-in-production guard in the deploy",
+        "Add an ephemeral-storage alert at 80% of the eviction threshold"
+      ],
+      "owner": "data-platform",
+      "path": "runbooks/infra/disk-pressure.md"
+    },
+    {
+      "id": "rb-ledger-rollback",
+      "title": "Rollback ledger-worker",
+      "tags": ["rollback", "deploy", "ledger"],
+      "steps": [
+        "Confirm the suspect revision and author",
+        "kubectl -n ledger rollout undo deploy/ledger-worker",
+        "Watch the reconciliation backlog drain"
+      ],
+      "owner": "ledger-team",
+      "path": "runbooks/ledger/rollback.md"
+    },
+    {
+      "id": "rb-search-shards",
+      "title": "Index shard rebalance",
+      "tags": ["search", "shard", "rebalance"],
+      "steps": [
+        "Check shard distribution across nodes",
+        "Allow the rebalance to complete before restarting indexers"
+      ],
+      "owner": "search-platform",
+      "path": "runbooks/search/shards.md"
+    }
+  ],
+  "ground_truth": {
+    "headline": "ledger-worker v1.12.0 turned on DEBUG logging and filled node ephemeral storage",
+    "root_cause": "Deploy ledger-worker v1.12.0 (commit 9a2c6e8) enabled DEBUG logging for reconciliation batches, writing about 40MB per batch to /var/log/ledger/debug with no rotation cap. Three nodes hit their ephemeral-storage limit within 15 minutes, kubelet began evicting pods, and the evicted workers left a 40-minute reconciliation backlog.",
+    "confidence": 0.9,
+    "suspect_kind": "deploy",
+    "suspect_ref": "ledger-worker v1.12.0 (9a2c6e8)",
+    "suspect_summary": "LEDGER-441 raised log verbosity with no rotation cap; disk growth starts at that rollout and shows up in the ledger debug lines before the evictions.",
+    "blast_radius": "6 of 14 ledger-worker pods across three nodes; reconciliation delayed 40 minutes while finance dashboards serve stale totals.",
+    "user_facing": "None directly — but finance reporting and payout reconciliation are 40 minutes behind and falling.",
+    "actions": [
+      {
+        "priority": 1,
+        "action": "Roll back ledger-worker to v1.11.9 to stop the log flood",
+        "command": "kubectl -n ledger rollout undo deploy/ledger-worker"
+      },
+      {
+        "priority": 2,
+        "action": "Confirm DEBUG lines stop and disk usage falls",
+        "command": "kubectl -n ledger logs deploy/ledger-worker --tail=20 | grep DEBUG"
+      },
+      {
+        "priority": 3,
+        "action": "Re-ship LEDGER-441 with rotation capped at 200MB per node",
+        "command": null
+      },
+      {
+        "priority": 4,
+        "action": "Add an ephemeral-storage alert at 80% of the eviction threshold and block DEBUG in production config",
+        "command": null
+      }
+    ],
+    "monitor": ["node.ephemeral_storage_used_pct", "ledger.reconcile_backlog_minutes", "node.disk_pressure_events"],
+    "runbook_id": "rb-disk-pressure"
+  }
+}

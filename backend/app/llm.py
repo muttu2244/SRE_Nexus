@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from typing import Any
 
@@ -157,6 +158,8 @@ def mock_hypothesis(gt: GroundTruth, context: dict) -> dict:
 class LLMClient:
     def __init__(self) -> None:
         self.mode = settings.llm_mode
+        # Token accounting for the eval harness: mock mode makes no calls, so this stays 0.
+        self.usage: dict[str, int] = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
 
     async def _chat(self, system: str, user: str) -> str:
         url = settings.llm_base_url.rstrip("/") + "/chat/completions"
@@ -173,6 +176,10 @@ class LLMClient:
             resp = await client.post(url, json=payload, headers=headers)
             resp.raise_for_status()
             data = resp.json()
+        usage = data.get("usage") or {}
+        self.usage["calls"] += 1
+        self.usage["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
+        self.usage["completion_tokens"] += int(usage.get("completion_tokens") or 0)
         return data["choices"][0]["message"]["content"]
 
     async def interpret_logs(self, context: dict) -> dict:
@@ -198,6 +205,29 @@ class LLMClient:
             except Exception as exc:
                 log.warning("live synthesis failed (%s); using mock", exc)
         return mock_hypothesis(gt, context)
+
+
+# USD per 1M tokens as (input, output). Override for an unlisted model with
+# LLM_PRICE_INPUT / LLM_PRICE_OUTPUT so cost reporting stays honest.
+_PRICING: dict[str, tuple[float, float]] = {
+    "gpt-4o-mini": (0.15, 0.60),
+    "gpt-4o": (2.50, 10.00),
+    "gpt-4.1-mini": (0.40, 1.60),
+}
+
+
+def cost_usd(model: str, usage: dict | None) -> float:
+    """Estimated spend for one run. A mock run makes no calls, so it costs 0."""
+    if not usage or not usage.get("calls"):
+        return 0.0
+    default_in, default_out = _PRICING.get((model or "").lower(), (0.0, 0.0))
+    price_in = float(os.getenv("LLM_PRICE_INPUT", default_in))
+    price_out = float(os.getenv("LLM_PRICE_OUTPUT", default_out))
+    return round(
+        usage.get("prompt_tokens", 0) / 1_000_000 * price_in
+        + usage.get("completion_tokens", 0) / 1_000_000 * price_out,
+        8,
+    )
 
 
 llm = LLMClient()
